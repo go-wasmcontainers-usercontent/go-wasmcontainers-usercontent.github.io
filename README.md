@@ -27,8 +27,8 @@ The design, the security model and its limits are in the playground's
 [README](https://github.com/go-wasmcontainers/playground#readme) and
 go-wasmcontainers/playground#19. Nothing of this repository besides that
 output is published; the workflow (`.github/workflows/pages.yml`) holds no
-secret and asks only for `pages: write` and `id-token: write`, in the deploy
-job.
+secret and asks only for `contents: read` (the build job, to read
+`tools/site`) and `pages: write` and `id-token: write` (the deploy job).
 
 ## Status
 
@@ -40,5 +40,7 @@ is the playground's `fileshare` image.
 
 ## Updating
 
-Change `PLAYGROUND` in `.github/workflows/pages.yml` to the new playground
-release tag, through a pull request; merging deploys it.
+Bump the playground release in `tools/site/go.mod` (for example
+`cd tools/site && go get github.com/go-wasmcontainers/playground@vX.Y.Z &&
+go mod tidy`), through a pull request; merging deploys it. The build job
+uses Go 1.27.4, the `go` line of that module.
