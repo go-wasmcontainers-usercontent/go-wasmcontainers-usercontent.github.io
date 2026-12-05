@@ -16,20 +16,24 @@ on:
 permissions: {}
 
 env:
-  # The playground release whose shell this origin serves (semver tag).
-  PLAYGROUND: v0.6.0
   # The only page the shell talks to and lets embed it.
   ALLOW: https://go-wasmcontainers.github.io
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
       - uses: actions/setup-go@v7
-        with: { go-version: '1.27.3', cache: false }
+        with: { go-version: '1.27.4', cache: false }
+      # The playground release whose shell this origin serves is pinned in
+      # tools/site/go.mod (one source of truth; Renovate bumps it).
       - name: write the site
-        run: go run "github.com/go-wasmcontainers/playground/cmd/site@${PLAYGROUND}" usercontent --allow "$ALLOW" --out "$RUNNER_TEMP/_site"
+        run: |
+          "$(go -C "${{ github.workspace }}/tools/site" tool -n github.com/go-wasmcontainers/playground/cmd/site)" usercontent --allow "$ALLOW" --out "$RUNNER_TEMP/_site"
       - name: the files written
         run: ls -la "$RUNNER_TEMP/_site"
       - if: github.event_name != 'pull_request'
