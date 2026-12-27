@@ -34,8 +34,23 @@ secret and asks only for `contents: read` (the build job, to read
 
 The shell of playground **v0.13.0** is served. It waits for the view tab's
 `hello` before saying anything, which the view tab sends since playground
-v0.13.0: a view tab served from an older cached build shows no port and,
-after 10 s, says to choose "Reload to update" in the playground tab. `-p` in
+v0.13.0: a view tab that still runs an older `view.js` shows no port and,
+after 10 s, says to choose "Reload to update" in the playground tab. Two
+view tabs can run an older `view.js`:
+
+- one opened before the playground's deploy, for as long as it stays open. It
+  keeps a port it already shows, and loses it only if its shell loads again;
+- one opened while the old `view.js` is still fresh in the browser's HTTP
+  cache (`max-age=600`, at most 10 minutes after the deploy). "Reload to
+  update" does not help during that window: wait for it to end.
+
+In both cases, then open the port again from the playground. Reloading the
+view tab itself does not work: the link to a port is good for one load.
+
+The playground's service worker does not prolong the window online: it
+stores `view.js?v=<build>`, while `view.html` asks for plain `view.js`.
+Offline it falls back to its stored copy, ignoring the query, but the shell
+cannot be reached then either. `-p` in
 the browser works since playground v0.5.0. Since v0.6.0 the service worker
 also relays WebDAV's
 methods (`PROPFIND`, `PROPPATCH`, `MKCOL`, `COPY`, `MOVE`, `LOCK`, `UNLOCK`;
@@ -48,3 +63,9 @@ Bump the playground release in `tools/site/go.mod` (for example
 `cd tools/site && go get github.com/go-wasmcontainers/playground@vX.Y.Z &&
 go mod tidy`), through a pull request; merging deploys it. The build job
 uses Go 1.27.5, the `go` line of that module.
+
+When a new shell is not compatible with the previous view tab, wait 10
+minutes from the end of the playground's Pages deployment before merging
+here, so that a view tab loaded from then on does not get the previous
+`view.js` from the browser's cache. A view tab that is already open keeps
+its script: its port has to be opened again from the playground.
